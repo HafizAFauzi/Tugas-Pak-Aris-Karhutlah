@@ -19,11 +19,21 @@ public class MainMenuParallax : MonoBehaviour
     [Tooltip("Invert movement relative to cursor direction for natural depth feel.")]
     private bool invertDirection = true;
 
+    [Header("Sensor Input Settings")]
+    [SerializeField]
+    [Tooltip("Gunakan input sensor ADXL345 (X & Y) untuk parallax jika terhubung.")]
+    private bool useSensorInput = true;
+
+    [SerializeField]
+    private ADXL345SerialInput sensorInput;
+
     private Vector3 initialLocalPosition;
 
     private void Awake()
     {
         initialLocalPosition = transform.localPosition;
+        if (sensorInput == null)
+            sensorInput = FindObjectOfType<ADXL345SerialInput>();
     }
 
     private void OnDisable()
@@ -36,9 +46,20 @@ public class MainMenuParallax : MonoBehaviour
         if (Screen.width <= 0 || Screen.height <= 0)
             return;
 
-        Vector3 mousePos = Input.mousePosition;
-        float normalizedX = Mathf.Clamp((mousePos.x / Screen.width) * 2f - 1f, -1f, 1f);
-        float normalizedY = Mathf.Clamp((mousePos.y / Screen.height) * 2f - 1f, -1f, 1f);
+        float normalizedX;
+        float normalizedY;
+
+        if (useSensorInput && sensorInput != null && sensorInput.IsConnected)
+        {
+            normalizedX = sensorInput.NormalizedX;
+            normalizedY = 0f;
+        }
+        else
+        {
+            Vector3 mousePos = Input.mousePosition;
+            normalizedX = Mathf.Clamp((mousePos.x / Screen.width) * 2f - 1f, -1f, 1f);
+            normalizedY = Mathf.Clamp((mousePos.y / Screen.height) * 2f - 1f, -1f, 1f);
+        }
 
         float directionSign = invertDirection ? -1f : 1f;
         Vector3 targetOffset = new Vector3(
