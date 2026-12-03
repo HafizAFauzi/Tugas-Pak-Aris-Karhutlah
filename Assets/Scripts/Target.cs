@@ -9,6 +9,8 @@ public class Target : MonoBehaviour
 
     [Header("Animation & Visuals")]
     public Transform visualRoot; // Target sprite to scale/flip (e.g. duck sprite)
+    [Tooltip("Opsional: Transform objek api (Fire) yang mengecil saat disemprot air agar pohon/stick tetap diam")]
+    public Transform fireVisual;
     public Collider2D targetCollider;
 
     [Header("Respawn Settings")]
@@ -72,6 +74,7 @@ public class Target : MonoBehaviour
     private float bottomOffsetAtFullScale = 0f;
     private Vector3 initialTargetScale = Vector3.one;
     private Vector3 initialVisualScale = Vector3.one;
+    private Vector3 initialFireScale = Vector3.one;
     private float currentSprayTime = 0f;
     private float lastSprayHitTime = -999f;
     private float modifierRerollTimer = 0f;
@@ -94,6 +97,21 @@ public class Target : MonoBehaviour
         targetSpriteRenderers = GetComponentsInChildren<SpriteRenderer>(true);
 
         initialTargetScale = transform.localScale;
+        if (fireVisual == null)
+        {
+            foreach (Transform child in GetComponentsInChildren<Transform>(true))
+            {
+                if (child != transform && child.name.IndexOf("fire", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    fireVisual = child;
+                    break;
+                }
+            }
+        }
+        if (fireVisual != null)
+        {
+            initialFireScale = fireVisual.localScale;
+        }
         initialScaleX = Mathf.Abs(visualRoot.localScale.x);
         initialVisualScale = new Vector3(
             initialScaleX,
@@ -160,7 +178,11 @@ public class Target : MonoBehaviour
                 : 0f;
             float scaleMultiplier = Mathf.Lerp(1f, minScaleAtDeath, sprayProgress);
 
-            if (visualRoot != null && visualRoot != transform)
+            if (fireVisual != null)
+            {
+                fireVisual.localScale = initialFireScale * scaleMultiplier;
+            }
+            else if (visualRoot != null && visualRoot != transform)
             {
                 transform.localScale = initialTargetScale * scaleMultiplier;
                 visualRoot.localScale = new Vector3(
@@ -178,9 +200,9 @@ public class Target : MonoBehaviour
                 );
             }
 
-            // Keep bottom edge anchored at initialPositionY - bottomOffsetAtFullScale
+            // Pertahankan posisi Y agar fire tetap di tempatnya (tidak turun ke bawah grass)
             Vector3 pos = transform.position;
-            pos.y = initialPositionY - bottomOffsetAtFullScale * (1f - scaleMultiplier);
+            pos.y = initialPositionY;
             transform.position = pos;
         }
     }
