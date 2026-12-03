@@ -152,11 +152,23 @@ public class Player : MonoBehaviour
         {
             if (useSensorInput && sensorInput != null && sensorInput.IsConnected)
             {
-                float norm01 = (sensorInput.NormalizedX + 1f) * 0.5f;
-                float sensorOffsetX = Mathf.Lerp(-rifleSwayRange.x, rifleSwayRange.x, norm01);
-                rifle.localPosition = rifleInitialPosition + new Vector3(sensorOffsetX, 0f, 0f);
+                float norm01X = (sensorInput.NormalizedX + 1f) * 0.5f;
+                float norm01Y = (sensorInput.NormalizedY + 1f) * 0.5f;
 
-                float targetAngle = Mathf.Lerp(minRotationAngle, maxRotationAngle, norm01);
+                float sensorOffsetX = Mathf.Lerp(-rifleSwayRange.x, rifleSwayRange.x, norm01X);
+                float sensorOffsetY = Mathf.Lerp(-rifleSwayRange.y, rifleSwayRange.y, norm01Y);
+                rifle.localPosition = rifleInitialPosition + new Vector3(sensorOffsetX, sensorOffsetY, 0f);
+
+                if (crosshair != null && hasWorldPos)
+                {
+                    float dist = -mainCamera.transform.position.z;
+                    Vector3 sensorScreenPos = new Vector3(norm01X * Screen.width, norm01Y * Screen.height, dist);
+                    Vector3 sensorWorldPos = mainCamera.ScreenToWorldPoint(sensorScreenPos);
+                    sensorWorldPos.z = 0f;
+                    crosshair.position = sensorWorldPos;
+                }
+
+                float targetAngle = Mathf.Lerp(minRotationAngle, maxRotationAngle, norm01X);
                 Quaternion targetRotation = Quaternion.Euler(0f, 0f, targetAngle);
 
                 if (rifleRotationSpeed > 0f)

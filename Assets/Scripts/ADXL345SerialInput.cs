@@ -19,11 +19,17 @@ public class ADXL345SerialInput : MonoBehaviour
     [Tooltip("Rentang maksimum nilai X (m/s^2) untuk rotasi penuh, misal 9.8 m/s^2 (~1g)")]
     public float maxAccelX = 9.8f;
 
+    [Tooltip("Rentang maksimum nilai Y (m/s^2) untuk gerak maju-mundur penuh, misal 9.8 m/s^2 (~1g)")]
+    public float maxAccelY = 9.8f;
+
     [Tooltip("Deadzone di sekitar 0 (m/s^2) agar pipa tidak bergetar saat sensor diam")]
     public float deadzone = 0.4f;
 
     [Tooltip("Balik arah rotasi kiri/kanan")]
     public bool invertX = false;
+
+    [Tooltip("Balik arah gerak maju/mundur")]
+    public bool invertY = false;
 
     [Tooltip("Kehalusan respons sensor (semakin besar semakin responsif)")]
     public float smoothing = 10f;
@@ -31,8 +37,14 @@ public class ADXL345SerialInput : MonoBehaviour
     /// <summary>Nilai X mentah terakhir dari sensor (m/s^2).</summary>
     public float RawX { get; private set; }
 
-    /// <summary>Nilai ternormalisasi [-1, 1] yang sudah di-smooth (-1 = kanan, +1 = kiri).</summary>
+    /// <summary>Nilai Y mentah terakhir dari sensor (m/s^2).</summary>
+    public float RawY { get; private set; }
+
+    /// <summary>Nilai X ternormalisasi [-1, 1] yang sudah di-smooth (-1 = kanan, +1 = kiri).</summary>
     public float NormalizedX { get; private set; }
+
+    /// <summary>Nilai Y ternormalisasi [-1, 1] yang sudah di-smooth (-1 = mundur/bawah, +1 = maju/atas).</summary>
+    public float NormalizedY { get; private set; }
 
     /// <summary>True jika port serial berhasil dibuka.</summary>
     public bool IsConnected => serialPort != null && serialPort.IsOpen;
@@ -41,6 +53,7 @@ public class ADXL345SerialInput : MonoBehaviour
     private Thread readThread;
     private volatile bool isRunning;
     private volatile float latestRawX;
+    private volatile float latestRawY;
 
     private void Start()
     {
@@ -50,20 +63,20 @@ public class ADXL345SerialInput : MonoBehaviour
     private void Update()
     {
         RawX = latestRawX;
+        RawY = latestRawY;
 
-        float x = RawX;
-        if (Mathf.Abs(x) < deadzone)
-        {
-            x = 0f;
-        }
+        float x = Mathf.Abs(RawX) < deadzone ? 0f : RawX;
+        float y = Mathf.Abs(RawY) < deadzone ? 0f : RawY;
 
-        float targetNorm = Mathf.Clamp(x / Mathf.Max(0.01f, maxAccelX), -1f, 1f);
-        if (invertX)
-        {
-            targetNorm = -targetNorm;
-        }
+        float targetNormX = Mathf.Clamp(x / Mathf.Max(0.01f, maxAccelX), -1f, 1f);
+        if (invertX) targetNormX = -targetNormX;
 
-        NormalizedX = Mathf.Lerp(NormalizedX, targetNorm, 1f - Mathf.Exp(-smoothing * Time.deltaTime));
+        float targetNormY = Mathf.Clamp(y / Mathf.Max(0.01f, maxAccelY), -1f, 1f);
+        if (invertY) targetNormY = -targetNormY;
+
+        float t = 1f - Mathf.Exp(-smoothing * Time.deltaTime);
+        NormalizedX = Mathf.Lerp(NormalizedX, targetNormX, t);
+        NormalizedY = Mathf.Lerp(NormalizedY, targetNormY, t);
     }
 
     public void OpenPort()
@@ -97,9 +110,13 @@ public class ADXL345SerialInput : MonoBehaviour
             try
             {
                 string line = serialPort.ReadLine();
-                if (TryParseX(line, out float parsedX))
+                if (TryParseAxis(line, "X:", out float parsedX))
                 {
                     latestRawX = parsedX;
+                }
+                if (TryParseAxis(line, "Y:", out float parsedY))
+                {
+                    latestRawY = parsedY;
                 }
             }
             catch (TimeoutException)
@@ -117,26 +134,29 @@ public class ADXL345SerialInput : MonoBehaviour
     }
 
     /// <summary>
-    /// Mendukung format "X: 1.23 m/s^2 | Y: ..." maupun angka tunggal "1.23".
+    /// Mendukung format "X: 1.23 m/s^2 | Y: 4.56 m/s^2 | ..." maupun angka tunggal "1.23".
     /// </summary>
-    private static bool TryParseX(string line, out float x)
+    private static bool TryParseAxis(string line, string label, out float val)
     {
-        x = 0f;
+        val = 0f;
         if (string.IsNullOrWhiteSpace(line))
             return false;
 
         line = line.Trim();
 
-        int xIndex = line.IndexOf("X:", StringComparison.OrdinalIgnoreCase);
-        if (xIndex >= 0)
+        int idx = line.IndexOf(label, StringComparison.OrdinalIgnoreCase);
+        if (idx >= 0)
         {
-            string afterX = line.Substring(xIndex + 2).Trim();
-            int endIdx = afterX.IndexOf(' ');
-            string numStr = endIdx > 0 ? afterX.Substring(0, endIdx) : afterX;
-            return float.TryParse(numStr, NumberStyles.Float, CultureInfo.InvariantCulture, out x);
+            string after = line.Substring(idx + label.Length).Trim();
+            int endIdx = after.IndexOf(' ');
+            string numStr = endIdx > 0 ? after.Substring(0, endIdx) : after;
+            return float.TryParse(numStr, NumberStyles.Float, CultureInfo.InvariantCulture, out val);
         }
 
-        return float.TryParse(line, NumberStyles.Float, CultureInfo.InvariantCulture, out x);
+        if (label == "X:")
+            return float.TryParse(line, NumberStyles.Float, CultureInfo.InvariantCulture, out val);
+
+        return false;
     }
 
     public void ClosePort()
