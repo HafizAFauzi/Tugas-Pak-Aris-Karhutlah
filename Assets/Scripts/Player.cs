@@ -53,6 +53,9 @@ public class Player : MonoBehaviour
     [Tooltip("Number of water droplets emitted per second while holding left click")]
     public float waterEmissionRate = 120f;
 
+    [Tooltip("Semprotkan air secara otomatis tanpa perlu klik kiri")]
+    public bool autoSprayWater = true;
+
     [Tooltip("Sorting order for the water spray particles")]
     public int waterSortingOrder = 49;
 
@@ -523,7 +526,7 @@ public class Player : MonoBehaviour
         if (waterSprayParticles == null)
             return;
 
-        bool isSpraying = Input.GetMouseButton(0) || Input.GetButton("Fire1");
+        bool isSpraying = autoSprayWater || Input.GetMouseButton(0) || Input.GetButton("Fire1");
 
         if (isSpraying)
         {
