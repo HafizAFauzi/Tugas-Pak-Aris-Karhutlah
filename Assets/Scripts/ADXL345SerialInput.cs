@@ -31,8 +31,8 @@ public class ADXL345SerialInput : MonoBehaviour
     [Tooltip("Balik arah gerak maju/mundur")]
     public bool invertY = false;
 
-    [Tooltip("Kehalusan respons sensor (semakin besar semakin responsif)")]
-    public float smoothing = 10f;
+    [Tooltip("Waktu smooth damping (detik); semakin besar semakin halus/lambat")]
+    public float smoothTime = 0.12f;
 
     /// <summary>Nilai X mentah terakhir dari sensor (m/s^2).</summary>
     public float RawX { get; private set; }
@@ -54,6 +54,8 @@ public class ADXL345SerialInput : MonoBehaviour
     private volatile bool isRunning;
     private volatile float latestRawX;
     private volatile float latestRawY;
+    private float velocityX;
+    private float velocityY;
 
     private void Start()
     {
@@ -74,9 +76,8 @@ public class ADXL345SerialInput : MonoBehaviour
         float targetNormY = Mathf.Clamp(y / Mathf.Max(0.01f, maxAccelY), -1f, 1f);
         if (invertY) targetNormY = -targetNormY;
 
-        float t = 1f - Mathf.Exp(-smoothing * Time.deltaTime);
-        NormalizedX = Mathf.Lerp(NormalizedX, targetNormX, t);
-        NormalizedY = Mathf.Lerp(NormalizedY, targetNormY, t);
+        NormalizedX = Mathf.SmoothDamp(NormalizedX, targetNormX, ref velocityX, smoothTime);
+        NormalizedY = Mathf.SmoothDamp(NormalizedY, targetNormY, ref velocityY, smoothTime);
     }
 
     public void OpenPort()
