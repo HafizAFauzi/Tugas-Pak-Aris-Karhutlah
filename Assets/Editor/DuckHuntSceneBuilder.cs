@@ -167,7 +167,19 @@ public static class DuckHuntSceneBuilder
         flashObj.SetActive(false);
         playerComp.muzzleFlash = flashObj;
 
-        // 4. Save Scene
+        // 4. AudioManager Setup
+        GameObject audioManagerObj = new GameObject("AudioManager");
+        AudioManager audioManager = audioManagerObj.AddComponent<AudioManager>();
+        SerializedObject audioSO = new SerializedObject(audioManager);
+        AssignAudioClipProperty(audioSO, "bgmClip", "Assets/Sound/BGM/bgm_circus_chase.mp3");
+        AssignAudioClipProperty(audioSO, "fireLoopClip", "Assets/Sound/SFX/sfx_fire_loop.mp3");
+        AssignAudioClipProperty(audioSO, "waterBurstClip", "Assets/Sound/SFX/sfx_water_burst.mp3");
+        AssignAudioClipProperty(audioSO, "waterSplashClip", "Assets/Sound/SFX/sfx_water_splash.mp3");
+        AssignAudioClipProperty(audioSO, "fireExtinguishedClip", "Assets/Sound/SFX/sfx_fire_extinguished.mp3");
+        AssignAudioClipProperty(audioSO, "victoryDingClip", "Assets/Sound/SFX/sfx_victory_ding.mp3");
+        audioSO.ApplyModifiedPropertiesWithoutUndo();
+
+        // 5. Save Scene
         EditorSceneManager.SaveScene(scene, scenePath);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -236,6 +248,15 @@ public static class DuckHuntSceneBuilder
             importer.mipmapEnabled = false;
             importer.filterMode = FilterMode.Point;
             importer.SaveAndReimport();
+        }
+    }
+
+    private static void AssignAudioClipProperty(SerializedObject serializedObject, string propertyName, string clipPath)
+    {
+        SerializedProperty prop = serializedObject.FindProperty(propertyName);
+        if (prop != null)
+        {
+            prop.objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
         }
     }
 }

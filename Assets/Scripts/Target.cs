@@ -65,6 +65,7 @@ public class Target : MonoBehaviour
 
     private Camera mainCamera;
     private bool isEliminated = false;
+    private bool isRegisteredBurning = false;
     private float horizontalExtent;
     private float initialScaleX = 1f;
     private float initialPositionY = 0f;
@@ -99,6 +100,19 @@ public class Target : MonoBehaviour
             visualRoot.localScale.y,
             visualRoot.localScale.z
         );
+    }
+
+    private void OnEnable()
+    {
+        if (!isEliminated)
+        {
+            SetBurningAudioRegistered(true);
+        }
+    }
+
+    private void OnDisable()
+    {
+        SetBurningAudioRegistered(false);
     }
 
     private void Start()
@@ -211,6 +225,7 @@ public class Target : MonoBehaviour
             yield break;
 
         isEliminated = true;
+        SetBurningAudioRegistered(false);
         currentSprayTime = 0f;
         lastSprayHitTime = -999f;
 
@@ -240,6 +255,7 @@ public class Target : MonoBehaviour
             targetCollider.enabled = true;
 
         isEliminated = false;
+        SetBurningAudioRegistered(true);
     }
 
     private void UpdateTimeModifierCycle()
@@ -418,6 +434,10 @@ public class Target : MonoBehaviour
     {
         StopAllCoroutines();
         isEliminated = false;
+        if (isActiveAndEnabled)
+        {
+            SetBurningAudioRegistered(true);
+        }
         currentSprayTime = 0f;
         lastSprayHitTime = -999f;
         RerollTimeModifier(true);
@@ -426,5 +446,21 @@ public class Target : MonoBehaviour
 
         if (targetCollider != null)
             targetCollider.enabled = true;
+    }
+
+    private void SetBurningAudioRegistered(bool registered)
+    {
+        if (isRegisteredBurning == registered)
+            return;
+
+        isRegisteredBurning = registered;
+        if (registered)
+        {
+            AudioManager.RegisterBurningTarget();
+        }
+        else
+        {
+            AudioManager.UnregisterBurningTarget();
+        }
     }
 }

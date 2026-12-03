@@ -130,6 +130,11 @@ public class GameManager : MonoBehaviour
         if (isGameOver)
             return;
 
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayTargetExtinguished(timeModifier);
+        }
+
         currentScore += scorePerTarget;
         UpdateScoreUI();
 
@@ -166,6 +171,11 @@ public class GameManager : MonoBehaviour
         remainingTime = Mathf.Max(0f, gameDuration);
         currentScore = 0;
         isGameOver = false;
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.SetGameplayActive(true);
+        }
 
         if (feedbackCoroutine != null)
         {
@@ -240,6 +250,11 @@ public class GameManager : MonoBehaviour
 
         isGameOver = true;
         Cursor.visible = true;
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.SetGameplayActive(false);
+        }
 
         if (gameOverScoreText != null)
             gameOverScoreText.text = $"Final Score: {currentScore}";

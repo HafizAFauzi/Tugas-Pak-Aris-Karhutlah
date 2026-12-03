@@ -69,14 +69,23 @@ public class Player : MonoBehaviour
     [Header("Raycast Settings")]
     public LayerMask targetLayer = ~0; // Detect all or specific Target layer
 
+    [Header("Sensor Input Settings")]
+    [Tooltip("Gunakan input rotasi dari sensor ADXL345 jika terhubung")]
+    public bool useSensorInput = true;
+    public ADXL345SerialInput sensorInput;
+
     private Camera mainCamera;
     private Material runtimeWaterMaterial;
     private Texture2D runtimeWaterTexture;
+    private bool wasSpraying;
 
     private void Awake()
     {
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
+
+        if (sensorInput == null)
+            sensorInput = GetComponent<ADXL345SerialInput>();
 
         if (muzzleFlash != null)
             muzzleFlash.SetActive(false);
@@ -135,9 +144,29 @@ public class Player : MonoBehaviour
             }
         }
 
-        // 2. Rifle Sway & Dynamic Rotation toward mouse/cursor
+        // 2. Rifle Sway & Dynamic Rotation (Sensor ADXL345 atau Mouse)
         if (rifle != null)
         {
+            if (useSensorInput && sensorInput != null && sensorInput.IsConnected)
+            {
+                float norm01 = (sensorInput.NormalizedX + 1f) * 0.5f;
+                float sensorOffsetX = Mathf.Lerp(-rifleSwayRange.x, rifleSwayRange.x, norm01);
+                rifle.localPosition = rifleInitialPosition + new Vector3(sensorOffsetX, 0f, 0f);
+
+                float targetAngle = Mathf.Lerp(minRotationAngle, maxRotationAngle, norm01);
+                Quaternion targetRotation = Quaternion.Euler(0f, 0f, targetAngle);
+
+                if (rifleRotationSpeed > 0f)
+                {
+                    rifle.rotation = Quaternion.RotateTowards(rifle.rotation, targetRotation, rifleRotationSpeed * Time.deltaTime);
+                }
+                else
+                {
+                    rifle.rotation = targetRotation;
+                }
+                return;
+            }
+
             float normX = Mathf.Clamp01(mouseScreenPos.x / (float)Screen.width);
             float normY = Mathf.Clamp01(mouseScreenPos.y / (float)Screen.height);
 
@@ -432,6 +461,11 @@ public class Player : MonoBehaviour
 
         waterSplashParticles.transform.rotation = Quaternion.LookRotation(splashDir, Vector3.back);
         waterSplashParticles.Emit(splashParticlesPerHit);
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayWaterSplash();
+        }
     }
 
     private Material GetOrCreateWaterMaterial()
@@ -497,6 +531,20 @@ public class Player : MonoBehaviour
             {
                 waterSprayParticles.Play();
             }
+
+            if (AudioManager.Instance != null)
+            {
+                if (!wasSpraying)
+                {
+                    AudioManager.Instance.OnWaterSprayStarted();
+                }
+                else
+                {
+                    AudioManager.Instance.OnWaterSprayHeld();
+                }
+            }
+
+            wasSpraying = true;
         }
         else
         {
@@ -506,6 +554,8 @@ public class Player : MonoBehaviour
 
     private void StopWaterSpray()
     {
+        wasSpraying = false;
+
         if (waterSprayParticles != null && waterSprayParticles.isEmitting)
         {
             waterSprayParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
@@ -514,6 +564,8 @@ public class Player : MonoBehaviour
 
     private void OnDisable()
     {
+        wasSpraying = false;
+
         if (waterSprayParticles != null)
             waterSprayParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
