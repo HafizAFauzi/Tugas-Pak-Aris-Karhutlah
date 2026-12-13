@@ -54,6 +54,19 @@ public class GameManager : MonoBehaviour
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        if (FindObjectOfType<MainMenuManager>() != null)
+        {
+            if (Instance != null)
+            {
+                Instance.SetGameplayUIActive(false);
+                if (Instance.gameOverPanel != null)
+                    Instance.gameOverPanel.SetActive(false);
+                Destroy(Instance.gameObject);
+                Instance = null;
+            }
+            return;
+        }
+
         if (Instance != null)
         {
             Instance.ResetGameState();
@@ -68,6 +81,10 @@ public class GameManager : MonoBehaviour
         if (Instance != null || FindObjectOfType<GameManager>() != null)
             return;
 
+        // Do not auto-create in menu scenes
+        if (FindObjectOfType<MainMenuManager>() != null)
+            return;
+
         // Only auto-create in gameplay scenes that have a Player or Target
         if (FindObjectOfType<Player>() == null && FindObjectOfType<Target>() == null)
             return;
@@ -78,6 +95,12 @@ public class GameManager : MonoBehaviour
 
     private void Awake()
     {
+        if (FindObjectOfType<MainMenuManager>() != null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);

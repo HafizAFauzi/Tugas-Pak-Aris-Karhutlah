@@ -151,7 +151,7 @@ public static class DuckHuntSceneBuilder
         rifleObj.transform.SetParent(riflePivotObj.transform);
         rifleObj.transform.localPosition = Vector3.zero;
         SpriteRenderer rifleSr = rifleObj.AddComponent<SpriteRenderer>();
-        rifleSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Objects/stick_metal.png");
+        rifleSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Stall/Selang air2.png");
         rifleSr.sortingOrder = 50;
         playerComp.rifle = rifleObj.transform;
         playerComp.rifleSwayRange = new Vector2(1.2f, 0.8f);

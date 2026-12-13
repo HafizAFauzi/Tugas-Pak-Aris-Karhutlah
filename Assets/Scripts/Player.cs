@@ -235,7 +235,7 @@ public class Player : MonoBehaviour
 #if UNITY_EDITOR
         if (stickMetalSprite == null)
         {
-            stickMetalSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Objects/stick_metal.png");
+            stickMetalSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Stall/Selang air2.png");
         }
 #endif
 

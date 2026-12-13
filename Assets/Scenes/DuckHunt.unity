@@ -899,7 +899,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   crosshair: {fileID: 720852145}
   rifle: {fileID: 1377569927}
-  stickMetalSprite: {fileID: 0}
+  stickMetalSprite: {fileID: 21300000, guid: 0c86aa22be9f69a46af110881d184bc6, type: 3}
   muzzleFlash: {fileID: 0}
   audioSource: {fileID: 194929077}
   shootSound: {fileID: 8300000, guid: 34491d9d7d420f3418acec3eb0310761, type: 3}
@@ -951,7 +951,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b73410075e3f3b30f8957be0e3fd27ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  portName: /dev/ttyUSB0
+  portName: COM4
   baudRate: 115200
   maxAccelX: 9.8
   maxAccelY: 9.8
@@ -2576,6 +2576,11 @@ MonoBehaviour:
   negativeColor: {r: 1, g: 0, b: 0, a: 1}
   positiveColor: {r: 0, g: 1, b: 0, a: 1}
   colorTransitionSpeed: 8
+  extinguishSmokeParticles: {fileID: 0}
+  smokeBurstCount: 24
+  smokeSortingOrder: 55
+  shakeDuration: 0.16
+  shakeMagnitude: 0.12
 --- !u!1 &578742301
 GameObject:
   m_ObjectHideFlags: 0
@@ -2941,6 +2946,11 @@ MonoBehaviour:
   negativeColor: {r: 1, g: 0, b: 0, a: 1}
   positiveColor: {r: 0, g: 1, b: 0, a: 1}
   colorTransitionSpeed: 8
+  extinguishSmokeParticles: {fileID: 0}
+  smokeBurstCount: 24
+  smokeSortingOrder: 55
+  shakeDuration: 0.16
+  shakeMagnitude: 0.12
 --- !u!1 &625858795
 GameObject:
   m_ObjectHideFlags: 0
@@ -3165,7 +3175,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &720852145
 Transform:
   m_ObjectHideFlags: 0
@@ -3848,7 +3858,7 @@ Transform:
   m_GameObject: {fileID: 954547619}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.6, z: 0}
+  m_LocalPosition: {x: 0, y: -0.2, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5194,11 +5204,12 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 1.2899998, y: 0.8390243, z: 0.2799479}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 1769991074}
   - {fileID: 2052896701}
+  - {fileID: 1777893748}
   m_Father: {fileID: 224197193}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &1377569928
@@ -5242,12 +5253,12 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 50
-  m_Sprite: {fileID: -1489189238, guid: 691f33f0fc096914bb6e95c20e540718, type: 3}
+  m_Sprite: {fileID: -64280362, guid: 0c86aa22be9f69a46af110881d184bc6, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
-  m_DrawMode: 1
-  m_Size: {x: 0.46875, y: 0.9609375}
+  m_DrawMode: 0
+  m_Size: {x: 2.1599998, y: 1.4399999}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -5366,6 +5377,11 @@ MonoBehaviour:
   negativeColor: {r: 1, g: 0, b: 0, a: 1}
   positiveColor: {r: 0, g: 1, b: 0, a: 1}
   colorTransitionSpeed: 8
+  extinguishSmokeParticles: {fileID: 0}
+  smokeBurstCount: 24
+  smokeSortingOrder: 55
+  shakeDuration: 0.16
+  shakeMagnitude: 0.12
 --- !u!1 &1410737710
 GameObject:
   m_ObjectHideFlags: 0
@@ -6435,6 +6451,90 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1377569927}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1777893747
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1777893748}
+  - component: {fileID: 1777893749}
+  m_Layer: 0
+  m_Name: stick_metal_1 (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1777893748
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1777893747}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: -7.17, z: 0}
+  m_LocalScale: {x: 1, y: 4, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1377569927}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &1777893749
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1777893747}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 50
+  m_Sprite: {fileID: 273105894, guid: 0c86aa22be9f69a46af110881d184bc6, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 0.46875, y: 0.9609375}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_MaskInteraction: 0
+  m_SpriteSortPoint: 0
 --- !u!1 &1803379451
 GameObject:
   m_ObjectHideFlags: 0
@@ -7123,7 +7223,7 @@ Transform:
   m_GameObject: {fileID: 2052896700}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -2.3528, z: 0}
+  m_LocalPosition: {x: 0, y: -3, z: 0}
   m_LocalScale: {x: 1, y: 4, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7170,7 +7270,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 50
-  m_Sprite: {fileID: 876073390, guid: 691f33f0fc096914bb6e95c20e540718, type: 3}
+  m_Sprite: {fileID: 273105894, guid: 0c86aa22be9f69a46af110881d184bc6, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0

@@ -65,6 +65,22 @@ public class Target : MonoBehaviour
     [Tooltip("Smooth color transition speed when modifier re-rolls (0 = instant)")]
     private float colorTransitionSpeed = 8f;
 
+    [Header("Extinguish Smoke & Shake Settings")]
+    [Tooltip("Optional smoke ParticleSystem; if null, one is created at runtime")]
+    public ParticleSystem extinguishSmokeParticles;
+
+    [Tooltip("Number of smoke puffs emitted when fire is extinguished")]
+    public int smokeBurstCount = 24;
+
+    [Tooltip("Sorting order for the extinguish smoke particles")]
+    public int smokeSortingOrder = 55;
+
+    [Tooltip("Screen shake duration (seconds) when fire is extinguished")]
+    public float shakeDuration = 0.16f;
+
+    [Tooltip("Screen shake intensity (world units) when fire is extinguished")]
+    public float shakeMagnitude = 0.12f;
+
     private Camera mainCamera;
     private bool isEliminated = false;
     private bool isRegisteredBurning = false;
@@ -82,6 +98,8 @@ public class Target : MonoBehaviour
     private SpriteRenderer[] targetSpriteRenderers;
     private Color currentAppliedColor = Color.white;
     private Color targetModifierColor = Color.white;
+    private Material runtimeSmokeMaterial;
+    private Texture2D runtimeSmokeTexture;
 
     public float CurrentTimeModifier => currentTimeModifier;
 
@@ -140,6 +158,7 @@ public class Target : MonoBehaviour
         bottomOffsetAtFullScale = CalculateBottomOffset();
         RerollTimeModifier(true);
         UpdateScreenBounds();
+        SetupExtinguishSmokeSystem();
     }
 
     private void Update()
@@ -255,6 +274,8 @@ public class Target : MonoBehaviour
         {
             GameManager.Instance.OnTargetEliminated(currentTimeModifier);
         }
+
+        TriggerExtinguishEffects();
 
         // Disable collider and hide target visuals, while resetting scale back to initial size
         if (targetCollider != null)
@@ -484,5 +505,223 @@ public class Target : MonoBehaviour
         {
             AudioManager.UnregisterBurningTarget();
         }
+    }
+
+    private void SetupExtinguishSmokeSystem()
+    {
+        if (extinguishSmokeParticles != null)
+            return;
+
+        GameObject smokeObj = new GameObject("ExtinguishSmokeParticles");
+        smokeObj.transform.SetParent(transform, false);
+        extinguishSmokeParticles = smokeObj.AddComponent<ParticleSystem>();
+
+        extinguishSmokeParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        var main = extinguishSmokeParticles.main;
+        main.loop = false;
+        main.playOnAwake = false;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.85f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.6f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.45f, 0.95f);
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.gravityModifier = -0.35f;
+        main.maxParticles = 120;
+        main.startColor = new ParticleSystem.MinMaxGradient(
+            new Color(0.88f, 0.88f, 0.88f, 0.8f),
+            new Color(0.52f, 0.52f, 0.52f, 0.6f)
+        );
+
+        var emission = extinguishSmokeParticles.emission;
+        emission.enabled = false;
+
+        var shape = extinguishSmokeParticles.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.radius = 0.3f;
+
+        var limitVel = extinguishSmokeParticles.limitVelocityOverLifetime;
+        limitVel.enabled = true;
+        limitVel.dampen = 0.25f;
+        limitVel.limit = 1.5f;
+        limitVel.drag = 2.5f;
+
+        var colorOverLifetime = extinguishSmokeParticles.colorOverLifetime;
+        colorOverLifetime.enabled = true;
+        Gradient smokeFade = new Gradient();
+        smokeFade.SetKeys(
+            new GradientColorKey[]
+            {
+                new GradientColorKey(new Color(0.9f, 0.9f, 0.9f), 0f),
+                new GradientColorKey(new Color(0.6f, 0.6f, 0.6f), 1f)
+            },
+            new GradientAlphaKey[]
+            {
+                new GradientAlphaKey(0.85f, 0f),
+                new GradientAlphaKey(0.55f, 0.45f),
+                new GradientAlphaKey(0f, 1f)
+            }
+        );
+        colorOverLifetime.color = new ParticleSystem.MinMaxGradient(smokeFade);
+
+        var sizeOverLifetime = extinguishSmokeParticles.sizeOverLifetime;
+        sizeOverLifetime.enabled = true;
+        sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.6f, 1f, 1.6f));
+
+        ParticleSystemRenderer psRenderer = extinguishSmokeParticles.GetComponent<ParticleSystemRenderer>();
+        if (psRenderer != null)
+        {
+            psRenderer.renderMode = ParticleSystemRenderMode.Billboard;
+            psRenderer.sortingOrder = smokeSortingOrder;
+            psRenderer.material = GetOrCreateSmokeMaterial();
+        }
+    }
+
+    private void TriggerExtinguishEffects()
+    {
+        if (extinguishSmokeParticles != null && smokeBurstCount > 0)
+        {
+            Vector3 burstPos = fireVisual != null ? fireVisual.position : transform.position;
+            burstPos.z = 0f;
+            extinguishSmokeParticles.transform.position = burstPos;
+            extinguishSmokeParticles.Emit(smokeBurstCount);
+        }
+
+        if (mainCamera == null)
+            mainCamera = Camera.main;
+
+        if (mainCamera != null && shakeDuration > 0f && shakeMagnitude > 0f)
+        {
+            CameraShakeEffect.Shake(mainCamera, shakeDuration, shakeMagnitude);
+        }
+    }
+
+    private Material GetOrCreateSmokeMaterial()
+    {
+        if (runtimeSmokeMaterial != null)
+            return runtimeSmokeMaterial;
+
+        Shader shader = Shader.Find("Sprites/Default");
+        if (shader == null)
+            shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+        if (shader == null)
+            shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (shader == null)
+            shader = Shader.Find("Particles/Standard Unlit");
+
+        runtimeSmokeTexture = CreateSmokeTexture(32);
+
+        if (shader != null)
+        {
+            runtimeSmokeMaterial = new Material(shader);
+            runtimeSmokeMaterial.mainTexture = runtimeSmokeTexture;
+            if (runtimeSmokeMaterial.HasProperty("_BaseMap"))
+                runtimeSmokeMaterial.SetTexture("_BaseMap", runtimeSmokeTexture);
+        }
+
+        return runtimeSmokeMaterial;
+    }
+
+    private static Texture2D CreateSmokeTexture(int size)
+    {
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+
+        float half = (size - 1) * 0.5f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (x - half) / half;
+                float dy = (y - half) / half;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                float alpha = Mathf.Clamp01(1f - dist);
+                alpha = alpha * alpha * (3f - 2f * alpha);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+            }
+        }
+
+        tex.Apply();
+        return tex;
+    }
+
+    private void OnDestroy()
+    {
+        if (runtimeSmokeMaterial != null)
+            Destroy(runtimeSmokeMaterial);
+
+        if (runtimeSmokeTexture != null)
+            Destroy(runtimeSmokeTexture);
+    }
+}
+
+public class CameraShakeEffect : MonoBehaviour
+{
+    private float shakeTimer;
+    private float totalDuration;
+    private float currentMagnitude;
+    private Vector3 lastOffset;
+
+    public static void Shake(Camera cam, float duration, float magnitude)
+    {
+        if (cam == null || duration <= 0f || magnitude <= 0f)
+            return;
+
+        CameraShakeEffect effect = cam.GetComponent<CameraShakeEffect>();
+        if (effect == null)
+            effect = cam.gameObject.AddComponent<CameraShakeEffect>();
+
+        effect.Trigger(duration, magnitude);
+    }
+
+    public void Trigger(float duration, float magnitude)
+    {
+        totalDuration = Mathf.Max(totalDuration, duration);
+        shakeTimer = Mathf.Max(shakeTimer, duration);
+        currentMagnitude = Mathf.Max(currentMagnitude, magnitude);
+    }
+
+    private void LateUpdate()
+    {
+        if (lastOffset != Vector3.zero)
+        {
+            transform.position -= lastOffset;
+            lastOffset = Vector3.zero;
+        }
+
+        if (shakeTimer <= 0f)
+        {
+            totalDuration = 0f;
+            currentMagnitude = 0f;
+            return;
+        }
+
+        shakeTimer -= Time.unscaledDeltaTime;
+        if (shakeTimer <= 0f)
+        {
+            shakeTimer = 0f;
+            totalDuration = 0f;
+            currentMagnitude = 0f;
+            return;
+        }
+
+        float damper = totalDuration > 0f ? Mathf.Clamp01(shakeTimer / totalDuration) : 0f;
+        Vector2 rnd = Random.insideUnitCircle * (currentMagnitude * damper);
+        lastOffset = new Vector3(rnd.x, rnd.y, 0f);
+        transform.position += lastOffset;
+    }
+
+    private void OnDisable()
+    {
+        if (lastOffset != Vector3.zero)
+        {
+            transform.position -= lastOffset;
+            lastOffset = Vector3.zero;
+        }
+        shakeTimer = 0f;
+        totalDuration = 0f;
+        currentMagnitude = 0f;
     }
 }
